@@ -21,9 +21,18 @@
 | `python3 tools/versioning/version.py selftest` | موفق؛ هر ۹ آزمون سیاست نسخه‌گذاری پاس شد. |
 | تجزیهٔ XML برای manifest، منابع انگلیسی/فارسی و network config | موفق؛ فایل‌های XML معتبرند. |
 | `git diff --check` | موفق؛ خطای whitespace باقی نمانده است. |
-| `./gradlew :app:testDebugUnitTest --no-daemon` | اجرا نشد؛ محیط فاقد Java/JDK است (`JAVA_HOME` تنظیم نیست و `java` در PATH وجود ندارد). |
-| تست‌های C++ (`cmake ...`) | اجرا نشد؛ `cmake` در محیط نصب نیست. |
-| ساخت APK / اجرای emulator | انجام نشد؛ Android SDK، JDK و ابزارهای ساخت در این محیط موجود نیستند. |
+| `./gradlew :app:testDebugUnitTest --no-daemon` در محیط محلی | اجرا نشد؛ محیط فاقد Java/JDK است (`JAVA_HOME` تنظیم نیست و `java` در PATH وجود ندارد). |
+| تست‌های C++ (`cmake ...`) در محیط محلی | اجرا نشد؛ `cmake` در محیط نصب نیست. |
+| بررسی‌های محلی XML/ترجمه/سیاست نسخه | موفق؛ فایل‌های XML معتبر، ۹۷ رشته همسان، رشته UI ممنوع صفر، و ۹ تست نسخه‌گذاری پاس شدند. |
+
+## نتایج GitHub Actions
+
+پس از push روی شاخهٔ جاری، CI کامل روی commit `9da3751` اجرا شد و همهٔ jobها موفق شدند:
+
+- [CI کامل — همه jobها موفق](https://github.com/ariamard1726-del/AVAGOSTAR/actions/runs/48136642623): تست واحد JVM، تست‌های یکپارچه‌سازی روی emulator، تست native DSP، version guard، build و APK hygiene.
+- [ساخت APK آزمایشی arm64 — موفق](https://github.com/ariamard1726-del/AVAGOSTAR/actions/runs/48136614987): artifact با نام `TarangFX-arm64-v8a-debug` ساخته و در GitHub Actions بارگذاری شد. APK آزمایشی است و امضای release ندارد؛ آن را از بخش Artifacts همان run دریافت کنید.
+
+یک اجرای اولیه به‌علت شکست jobهای تست کامل نشد؛ اجرای بعدی روی همان کد سبز شد. workflow اکنون جزئیات خطاهای تست JVM را نیز در صورت شکست در summary ثبت می‌کند. تست‌های emulator پاس‌شده مربوط به اپ فعلی Android هستند و معادل آزمون جامع تمام مسیرهای کاربری یا تضمین عدم crash در همه دستگاه‌ها نیستند.
 
 ## آغاز مهاجرت Flutter
 
