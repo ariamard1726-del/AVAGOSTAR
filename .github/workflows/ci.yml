@@ -66,6 +66,24 @@ jobs:
             python3 tools/versioning/version.py validate
           fi
 
+  dart-ffi:
+    name: Dart FFI binding
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dart-lang/setup-dart@2286a0c042b44434fe26d292bbce8d34f7ec662b # v1.8.2
+        with:
+          sdk: stable
+      - name: Resolve Dart FFI package
+        working-directory: flutter/native_bridge
+        run: dart pub get
+      - name: Analyze Dart FFI bindings
+        working-directory: flutter/native_bridge
+        run: dart analyze
+
   unit-tests:
     name: Unit tests
     runs-on: ubuntu-24.04

@@ -9,9 +9,9 @@
 
 ## Implemented first increment
 
-- Added `app/src/main/cpp/ffi/TarangFxFfi.h/.cpp`, a C ABI boundary for initialization, media probing and core playback controls. Returned strings have explicit caller-owned allocation and a matching free function; exceptions are caught before crossing the C ABI.
+- Added `app/src/main/cpp/ffi/TarangFxFfi.h/.cpp`, a versioned C ABI for initialization, media probing, waveform peak extraction, remux planning/execution, project rendering, playback, metadata/cover art, recording controls and denoiser availability. Returned buffers have explicit caller-owned allocation and a matching free function; exceptions are caught before crossing the C ABI.
 - Added the FFI source to the current native CMake target without removing the JNI bridge.
-- Added the standalone Dart binding package at `flutter/native_bridge/`. It checks the C ABI version and wraps allocations/errors for the currently exposed API.
+- Added the standalone Dart binding package at `flutter/native_bridge/`. It checks the C ABI version and wraps native allocations/errors. GitHub CI now runs `dart pub get` and `dart analyze` on this package.
 
 This is migration groundwork, **not a Flutter replacement app**. The current Kotlin app remains the production application until feature parity and device testing are complete.
 
