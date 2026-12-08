@@ -1,0 +1,32 @@
+# Technical names, symbols, and formatting placeholders allowed in Kotlin code
+EQ
+AI
+wavePhase
+heartbeat
+Recording 
+DeepFilterNet3
+GTCRN
+TarangFX
+Ava Gostar Avrin
+FFmpeg
+LAME
+libopus
+libvorbis
+libogg
+ONNX Runtime
+TagLib
+AGPL
+OFL
+kbps
+Hz
+kHz
+dB
+ms
+s
+x
+1x
+2x
+00:00
+--:--
+%1$s
+%1$d
