@@ -1,10 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  SECURITY: the network is used ONLY by the in-app updater (GitHub Releases, HTTPS).
-  * No cleartext (HTTP) anywhere in the app.
-  * Trust only the system CA store: user-installed certificates cannot intercept update traffic.
-  Host restriction (GitHub release hosts only) is enforced in code by ReleaseHostInterceptor on
-  every redirect hop.
+  SECURITY: app-initiated network access is disabled by the manifest (no INTERNET permission).
+  Keep cleartext disabled as defense in depth in case a future dependency adds networking.
 -->
 <network-security-config>
     <base-config cleartextTrafficPermitted="false">

@@ -15,7 +15,7 @@
 [![Latest release](https://img.shields.io/github/v/release/PN-Projects/TarangFX_android?label=latest&color=e91e5a)](https://github.com/PN-Projects/TarangFX_android/releases/latest)
 [![License: AGPL-3.0-or-later](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue)](LICENSE)
 ![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-3ddc84)
-![Offline: everything except update checks](https://img.shields.io/badge/offline-everything%20but%20updates-success)
+![Fully offline](https://img.shields.io/badge/offline-no%20network%20permission-success)
 ![Kotlin + C++20](https://img.shields.io/badge/Kotlin%20%2B%20C%2B%2B20-7f52ff)
 
 [**Download**](#-download) · [**Features**](#-features) · [**Architecture**](#-architecture) · [**Algorithms**](#-algorithms-and-dynamic-programming) · [**Contributing**](#-contributing) · [**Code of Conduct**](#-code-of-conduct)
@@ -29,9 +29,9 @@
 *Tarang* (तरंग) means **wave**. TarangFX is a free, open-source and ad-free audio workstation for
 Android phones. A Kotlin + Jetpack Compose interface sits on a hand-written **C++20 audio engine**
 built on Google Oboe, FFmpeg, Rubber Band, TagLib and ONNX Runtime. Everything runs on the device,
-including the neural noise removal, so **your audio never leaves the phone**. The only network
-access is an optional, verified update check against this repository's GitHub Releases (enforced by
-the build, see [In-app updates](#in-app-updates)). No analytics, no accounts, no ads, no paywalls.
+including the neural noise removal, so **your audio never leaves the phone**. The app has no
+Internet permission and makes no network requests; updates are downloaded manually from the official
+GitHub Releases page in your browser. No analytics, no accounts, no ads, no paywalls.
 
 <table>
   <tr>
@@ -46,7 +46,7 @@ the build, see [In-app updates](#in-app-updates)). No analytics, no accounts, no
 > [!IMPORTANT]
 > TarangFX is verified by an automated test pipeline on x86_64 emulators. It **requires human review**
 > (security, licensing, audio correctness and testing on real phones) before you rely on it in
-> production. See [Known limitations](#known-limitations).
+> production. See [Known limitations](#known-limitations) and the [fix/validation report](docs/REVIEW_FIX_REPORT.md).
 
 <details>
 <summary><b>📑 Table of contents</b></summary>
@@ -60,7 +60,7 @@ the build, see [In-app updates](#in-app-updates)). No analytics, no accounts, no
   - [The processing chain](#the-processing-chain)
   - [Export and loudness normalisation](#export-and-loudness-normalisation)
   - [On-device AI denoise](#on-device-ai-denoise)
-  - [In-app updates](#in-app-updates)
+  - [Manual updates](#manual-updates)
 - [🧠 Algorithms and dynamic programming](#-algorithms-and-dynamic-programming)
 - [⚡ Performance](#-performance)
 - [🧪 Quality and testing](#-quality-and-testing)
@@ -95,7 +95,7 @@ the build, see [In-app updates](#in-app-updates)). No analytics, no accounts, no
 | 🎛️ | **FX & EQ** | 10-band EQ with presets, bass boost, reverb presets, speed and pitch (Rubber Band), hold-to-compare A/B |
 | 🏷️ | **Tag editor** | Title, artist, album, year, track, genre and cover art (photo picker, auto-cropped) |
 | 📁 | **Outputs** | Library of everything you made: play, rename, share, re-edit, set as ringtone, delete |
-| 🔄 | **In-app updates** | Optional daily check of GitHub Releases; downloads only after you approve, verifies checksum, package, version and signing key, then Android confirms the install |
+| ⬇️ | **Manual updates** | Opens the official GitHub Releases page in your browser; the app itself has no network permission |
 
 Editing is **non-destructive**: your original files are only ever read, and every export is a new
 file in `Music/TarangFX/`.
@@ -114,8 +114,8 @@ Get the latest signed APK from **[Releases](https://github.com/PN-Projects/Taran
 3. Open the APK on your phone. You may need to allow *Install unknown apps* for your browser or file manager.
 
 Every release is built and signed by CI from a tagged commit on `main`, so the source of any APK is
-exactly this repository at that tag. From the first version that includes the updater, TarangFX
-offers new releases itself (Settings → Updates); older installs need one manual update.
+exactly this repository at that tag. New versions are installed manually from the Releases page.
+Settings → Updates opens that page in your browser; the app never checks for updates or downloads APKs.
 
 ## 🧭 Principles
 
@@ -123,7 +123,7 @@ These are non-negotiable, enforced in review **and** by automated checks:
 
 | Principle | How it is enforced |
 |---|---|
-| **Offline by design** | Editing, AI and export never use the network. Only the in-app updater may (`NetworkBoundaryTest` fails the build if networking appears anywhere else), and `verifyApkHygiene*` enforces an exact permission allow-list |
+| **Offline by design** | The app has no `INTERNET` permission; `verifyApkHygiene*` enforces an exact permission allow-list, and `NetworkBoundaryTest` guards the source boundary |
 | **Free for everyone** | No ads, paywalls, subscriptions, accounts or telemetry; the code is AGPL-3.0 |
 | **Non-destructive** | Sources are opened read-only through file descriptors; exports are always new files |
 | **Respect the device** | Fixed-size streaming: memory never grows with file length. The real-time audio thread never allocates, locks or does I/O |
@@ -290,42 +290,17 @@ The resamplers' round-trip delay is **measured with an impulse when a denoiser i
 so the dry and wet paths stay sample-aligned and the strength slider blends them without comb
 filtering.
 
-### In-app updates
+### Manual updates
 
-The app is offline except for one optional job: checking this repository's GitHub Releases for a
-newer version, and installing it only after the person approves.
+This fork does not perform network requests and does not contain the `INTERNET` permission. To
+update, open **Settings → Updates**, which opens the official Releases page in the browser. Download
+the APK for your device and verify it with the published `SHA256SUMS.txt` before installing.
 
-```mermaid
-stateDiagram-v2
-    [*] --> Idle
-    Idle --> Checking: daily auto-check or Settings
-    Checking --> UpToDate
-    Checking --> Available: newer tag on GitHub
-    Available --> NeedsInstallPermission: Update now (no permission yet)
-    NeedsInstallPermission --> Downloading: person allows installs, app resumes
-    Available --> Downloading: Update now
-    Downloading --> Available: Cancel (partial file kept)
-    Downloading --> Verifying
-    Verifying --> ReadyToInstall: checksum, package, version and key all match
-    Verifying --> Failed: anything differs (file deleted)
-    ReadyToInstall --> Installing
-    Installing --> ReadyToInstall: Android dialog cancelled
-    Installing --> [*]: Android replaces the app
-```
-
-| Layer | Control |
-|---|---|
-| **Boundary** | Only `com.pnprojects.tarangfx.update` may use the network; `NetworkBoundaryTest` scans all Kotlin and C++ sources and fails the build otherwise |
-| **Transport** | HTTPS only, to `github.com`, `api.github.com` and `*.githubusercontent.com` only, enforced by a network interceptor on every redirect hop; cleartext disabled and only system CAs trusted (`network_security_config.xml`) |
-| **Privacy** | No cookies, no cache, no token; the User-Agent names only the app and version; at most one automatic check per day, switchable off in Settings |
-| **Limits** | Metadata ≤ 512 KB, checksum file ≤ 64 KB, APK exactly the published size (≤ 300 MB); downloads resume from the partial file |
-| **Integrity** | SHA-256 of the file must equal both `SHA256SUMS.txt` and GitHub's asset digest when both exist (at least one is required) |
-| **Authenticity** | Package name, version code (from the tag) and signing key must match; key rotation (APK Signature Scheme v3) is allowed; a copy signed with another key gets a clear, non-retryable message |
-| **Install** | `PackageInstaller` session; results arrive through an explicit, package-scoped `PendingIntent` to a non-exported receiver; Android always confirms |
-
-The release pipeline already satisfies the updater's contract: `vMAJOR.MINOR.PATCH` tags marked
-latest, `versionCode = 10000·major + 100·minor + patch`, assets named
-`TarangFX-<version>-<abi>.apk`, and `SHA256SUMS.txt`, all signed with one key held only in CI secrets.
+The repository still contains the upstream updater implementation and its unit tests, but its
+automatic/manual check entry points are deliberately disabled in this offline build. Do not treat
+those dormant classes as an available product feature. Any change that re-enables them must be
+reviewed together with the manifest permission policy, network boundary tests, and user-facing
+privacy text.
 
 ---
 
@@ -637,6 +612,8 @@ stateDiagram-v2
 
 ## 🔧 Build from source
 
+For the latest review-fix summary and validation status, see [docs/REVIEW_FIX_REPORT.md](docs/REVIEW_FIX_REPORT.md). The staged Flutter port and its current limitations are documented in [docs/FLUTTER_MIGRATION.md](docs/FLUTTER_MIGRATION.md).
+
 | Tool | Version |
 |---|---|
 | JDK | 17 (Gradle 9.9 runs on 17+) |
@@ -661,8 +638,9 @@ rebuild them, see [FFmpeg](#ffmpeg) below.
 - `TFX_RELEASE_KEY_ALIAS`
 - `TFX_RELEASE_KEY_PASSWORD`
 
-Without them the release APK is unsigned. Official builds are signed only by the CI release
-pipeline, from encrypted repository secrets.
+A release build requires these values; the official CI release pipeline supplies them from encrypted
+repository secrets. Use `assembleDebug` for local verification rather than treating a debug APK as a
+release artifact.
 
 ## 📂 Project structure
 
@@ -686,10 +664,12 @@ TarangFX_android/
 │   │   ├── ai/            streaming ONNX denoisers
 │   │   ├── io/            FFmpeg decoder/encoder/remux, TagLib bridge
 │   │   ├── common/        lock-free ring buffer, logging
-│   │   ├── jni/           NativeBridge.cpp
+│   │   ├── jni/           NativeBridge.cpp (current Kotlin host)
+│   │   ├── ffi/           versioned C ABI for the staged Flutter port
 │   │   └── third_party/   FFmpeg (prebuilt), TagLib, Rubber Band, nlohmann/json
 │   ├── src/test/          JVM unit tests
 │   └── src/androidTest/   on-device integration tests
+├── flutter/native_bridge/ Dart FFI package (migration foundation, not a full app yet)
 ├── tests/native/          C++ DSP tests and benchmarks
 ├── tools/
 │   ├── versioning/        version.py: the release policy and its self-tests
@@ -772,7 +752,7 @@ Never reuse a branch after its PR is merged; start a new one from the latest `ma
 |---|---|
 | Pre-allocate in `prepare()` | `new`, `malloc`, `std::vector::push_back` |
 | Use the SPSC rings and atomics | Mutexes, condition variables, `sleep` |
-| Apply parameter changes between blocks | File, network or log I/O (the network is reserved for the `update` package) |
+| Apply parameter changes between blocks | File, network or log I/O |
 | Keep per-sample work O(1) | Unbounded loops, per-sample `pow`/`log` when a control-rate value will do |
 
 **Adding a DSP effect** (example walkthrough):
@@ -818,7 +798,7 @@ Allowed types: `feat`, `fix`, `perf`, `refactor`, `docs`, `test`, `build`, `ci`,
 - [ ] Branched from the latest `main`, and kept up to date before merge
 - [ ] One logical change; no unrelated reformatting
 - [ ] Tests added or updated; all six checks green
-- [ ] No new permissions, ads, tracking or paywalls; no network access outside the `update` package
+- [ ] No new permissions, ads, tracking or paywalls; no app-initiated network access
 - [ ] `version.properties`, release workflows and signing are untouched (maintainer-only)
 - [ ] No secrets, keystores, personal data or copyrighted media
 - [ ] Screenshots attached for UI changes
@@ -1042,7 +1022,7 @@ are available at [https://www.contributor-covenant.org/translations](https://www
 
 | Layer | Protection |
 |---|---|
-| **App** | Network only for verified updates: HTTPS-only, GitHub release hosts only (checked on every redirect hop), system CAs only, no cleartext, no cookies or tokens; app data excluded from backups; least-privilege media permissions requested just in time; no `FileProvider` |
+| **App** | No `INTERNET` permission or app-initiated network access; cleartext disabled as defense in depth; app data excluded from backups; least-privilege media permissions requested just in time; no `FileProvider` |
 | **Native code** | Stack protector, `_FORTIFY_SOURCE=2`, full RELRO, non-executable stack, 16 KB-page aligned |
 | **Supply chain** | Every GitHub Action pinned to a full commit SHA; FFmpeg sources verified by GPG signature and SHA-256; model files pinned by SHA-256; Dependabot alerts and updates |
 | **CI** | Read-only token by default; no `pull_request_target`, so code from forks never sees secrets; clean-room release builds with no shared cache; secret scanning with push protection |

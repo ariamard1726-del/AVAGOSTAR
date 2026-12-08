@@ -75,6 +75,7 @@ file(GLOB_RECURSE APP_SRC CONFIGURE_DEPENDS
     ${CMAKE_CURRENT_SOURCE_DIR}/io/*.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/engine/*.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/ai/*.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/ffi/*.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/jni/*.cpp)
 
 add_library(tarangfx SHARED ${APP_SRC})

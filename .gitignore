@@ -1,9 +1,12 @@
 # --- Design references: NEVER shipped, NEVER committed (build-exclusion rule) ---
 ref_ui/
 
-# Gradle / Android build outputs
+# Gradle / Android / Flutter build outputs
 .gradle/
 build/
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
 app/build/
 app/.cxx/
 .externalNativeBuild/

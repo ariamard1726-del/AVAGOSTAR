@@ -52,7 +52,7 @@ android {
         versionCode = tfxVersionCode
         versionName = tfxVersionName
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        // Public repository whose GitHub Releases the in-app updater checks (not a secret).
+        // Public repository that hosts manual app downloads (not a secret).
         buildConfigField("String", "RELEASES_REPO", "\"PN-Projects/TarangFX_android\"")
 
         ndk {
@@ -76,7 +76,7 @@ android {
     // SECURITY: release signing material is read ONLY from environment variables, which CI injects
     // from its secrets manager (e.g. AWS Secrets Manager -> masked env vars) and which
     // tools/release/build-release.ps1 sets locally from a DPAPI-encrypted store. No keystore,
-    // password or alias is ever committed. Without the variables the release APK is left unsigned.
+    // password or alias is ever committed. Release packaging is rejected unless all signing inputs exist.
     signingConfigs {
         val keystore = System.getenv("TFX_RELEASE_KEYSTORE")
         if (!keystore.isNullOrBlank()) {
@@ -98,7 +98,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("release")
         }
         debug {
             isMinifyEnabled = false
@@ -187,7 +187,7 @@ dependencies {
     implementation(libs.onnxruntime.android)
     ortAar(libs.onnxruntime.android)
 
-    // In-app updater only (com.pnprojects.tarangfx.update): the app's single HTTP client.
+    // HTTP client used by the retained updater implementation; its entry points are disabled in this offline build.
     implementation(libs.okhttp)
 
     // JVM unit tests (app/src/test)
@@ -223,7 +223,7 @@ ksp {
 listOf("Debug", "Release").forEach { variant ->
     tasks.register("verifyApkHygiene$variant") {
         group = "verification"
-        description = "Fails if ref_ui assets or network permissions leak into the $variant APK."
+        description = "Fails if ref_ui assets or unexpected permissions leak into the $variant APK."
         dependsOn("assemble$variant")
         doLast {
             val apkDir = layout.buildDirectory.dir("outputs/apk/${variant.lowercase()}").get().asFile
@@ -245,9 +245,8 @@ listOf("Debug", "Release").forEach { variant ->
                     .firstOrNull { it.name == "AndroidManifest.xml" && it.path.contains("merged_manifest") && it.path.contains(variant.lowercase()) }
             check(manifestFile != null && manifestFile.exists()) { "Merged manifest not found" }
             val text = manifestFile.readText()
-            // SECURITY: exact permission allow-list. INTERNET and REQUEST_INSTALL_PACKAGES exist
-            // ONLY for the in-app updater (GitHub Releases); anything a library merges in that is
-            // not listed here (e.g. ACCESS_NETWORK_STATE, location, contacts) fails the build.
+            // SECURITY: exact permission allow-list. This offline build must not request INTERNET;
+            // unexpected permissions merged in by a dependency fail the build.
             val allowed = setOf(
                 "android.permission.READ_MEDIA_AUDIO",
                 "android.permission.READ_MEDIA_VIDEO",
@@ -259,8 +258,6 @@ listOf("Debug", "Release").forEach { variant ->
                 "android.permission.FOREGROUND_SERVICE_DATA_SYNC",
                 "android.permission.FOREGROUND_SERVICE_MEDIA_PROCESSING",
                 "android.permission.WRITE_SETTINGS",
-                "android.permission.INTERNET",
-                "android.permission.REQUEST_INSTALL_PACKAGES",
                 "com.pnprojects.tarangfx.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
             )
             val granted = Regex("<uses-permission[^>]*/>").findAll(text)
@@ -271,7 +268,33 @@ listOf("Debug", "Release").forEach { variant ->
             val unexpected = granted - allowed
             check(unexpected.isEmpty()) { "Permissions not on the allow-list in merged manifest: $unexpected" }
             check("android.permission.ACCESS_NETWORK_STATE" !in granted) { "ACCESS_NETWORK_STATE must not be requested" }
-            println("OK: merged manifest permissions are exactly the allow-list (${granted.size}): network only for updates")
+            println("OK: merged manifest permissions are exactly the allow-list (${granted.size}); no network permission")
         }
+    }
+}
+
+
+// Release artifacts must never silently fall back to the machine's debug key.
+val validateReleaseSigning = tasks.register("validateReleaseSigning") {
+    group = "verification"
+    description = "Requires the official release signing key before packaging a release artifact."
+    doLast {
+        val required = listOf(
+            "TFX_RELEASE_KEYSTORE",
+            "TFX_RELEASE_STORE_PASSWORD",
+            "TFX_RELEASE_KEY_ALIAS",
+            "TFX_RELEASE_KEY_PASSWORD",
+        )
+        val missing = required.filter { System.getenv(it).isNullOrBlank() }
+        check(missing.isEmpty()) {
+            "Release APKs must be signed with the configured release key. Missing environment variables: ${missing.joinToString()}"
+        }
+        val keystore = file(System.getenv("TFX_RELEASE_KEYSTORE")!!)
+        check(keystore.isFile) { "Release keystore does not exist: $keystore" }
+    }
+}
+tasks.configureEach {
+    if (name == "packageRelease" || name == "bundleRelease") {
+        dependsOn(validateReleaseSigning)
     }
 }

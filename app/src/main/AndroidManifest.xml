@@ -2,12 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- NETWORK: used ONLY by the in-app updater (com.pnprojects.tarangfx.update) to check GitHub
-         Releases and download an update the person approved. Editing, AI and export are fully
-         offline; NetworkBoundaryTest fails the build if networking is used anywhere else, and
-         verifyApkHygiene* enforces an exact permission allow-list. -->
-    <!-- Hands the app's own verified update to Android's installer; Android still asks the person. -->
-    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- This build has no app network access. Updates are downloaded manually in the browser. -->
     <!-- Not needed: stripped if any library tries to merge it in. -->
     <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
@@ -86,12 +81,6 @@
                 android:name="autoStoreLocales"
                 android:value="true" />
         </service>
-
-        <!-- In-app updates: install results come back only through this app's own explicit,
-             package-scoped PendingIntent, so the receiver is not exported. -->
-        <receiver
-            android:name=".update.internal.UpdateInstallReceiver"
-            android:exported="false" />
 
         <!-- No FileProvider: sharing uses MediaStore URIs with one-shot read grants (least privilege). -->
     </application>

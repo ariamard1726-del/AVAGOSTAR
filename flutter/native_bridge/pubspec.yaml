@@ -1,0 +1,8 @@
+name: tarangfx_native
+version: 0.1.0
+publish_to: none
+description: Dart FFI bindings for TarangFX's shared C++ audio engine.
+environment:
+  sdk: '>=3.4.0 <4.0.0'
+dependencies:
+  ffi: ^2.1.4
