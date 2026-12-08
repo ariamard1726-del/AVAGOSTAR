@@ -34,9 +34,16 @@
 
 یک اجرای اولیه به‌علت شکست jobهای تست کامل نشد؛ اجرای بعدی روی همان کد سبز شد. workflow اکنون جزئیات خطاهای تست JVM را نیز در صورت شکست در summary ثبت می‌کند. تست‌های emulator پاس‌شده مربوط به اپ فعلی Android هستند و معادل آزمون جامع تمام مسیرهای کاربری یا تضمین عدم crash در همه دستگاه‌ها نیستند.
 
-## آغاز مهاجرت Flutter
+## ادامهٔ مهاجرت Flutter و اعتبارسنجی FFI
 
-طبق انتخاب کاربر، مسیر مهاجرت با حفظ موتور صوتی C++ از طریق Dart FFI آغاز شد. رابط C ABI نسخه‌دار و binding اولیهٔ Dart برای probe، بارگذاری پروژه و کنترل پخش اضافه شده‌اند؛ JNI و برنامهٔ Kotlin عمداً حذف نشده‌اند تا برنامهٔ فعلی در میانهٔ مهاجرت از دسترس خارج نشود. برنامهٔ مرحله‌ای و محدودهٔ ناتمام در [docs/FLUTTER_MIGRATION.md](FLUTTER_MIGRATION.md) آمده است. چون Flutter، Dart و کامپایلر C++ در محیط حاضر نیستند، این binding هنوز build/run نشده است.
+طبق انتخاب کاربر، مهاجرت به‌صورت مرحله‌ای با حفظ موتور صوتی C++ از طریق Dart FFI پیش می‌رود. رابط C ABI نسخه‌دار و bindingهای Dart اکنون APIهای probe، بارگذاری پروژه و کنترل پخش، استخراج peakهای waveform، remux، رندر آفلاین، metadata و cover art، ضبط و بررسی دسترس‌پذیری denoiser را پوشش می‌دهند. این مرحله ۳۷ نماد C ABI را به binding Dart متصل می‌کند. JNI و برنامهٔ Kotlin عمداً حذف نشده‌اند تا برنامهٔ فعلی در میانهٔ مهاجرت از دسترس خارج نشود؛ Flutter هنوز جایگزین UI جاری نیست. دامنه و مراحل بعدی در [docs/FLUTTER_MIGRATION.md](FLUTTER_MIGRATION.md) آمده است.
+
+اعتبارسنجی GitHub Actions روی commit `84df47b` موفق بود:
+
+- [CI کامل](https://github.com/ariamard1726-del/AVAGOSTAR/actions/runs/48139807254): jobهای JVM، native DSP، build APK، تست emulator، version guard و **Dart FFI binding (`dart pub get` و `dart analyze`)** همگی موفق شدند.
+- [ساخت Debug APK arm64-v8a](https://github.com/ariamard1726-del/AVAGOSTAR/actions/runs/48139802780): build و بارگذاری artifact با نام `TarangFX-arm64-v8a-debug` موفق شدند (حدود 49 MiB).
+
+Flutter/Dart و toolchain Android/C++ برای اجرای محلی همچنان در محیط حاضر نصب نیستند؛ به همین دلیل build، تحلیل Dart و native Android build برای این تغییرات بر مبنای اجرای GitHub Actions تأیید شده‌اند، نه اجرای محلی.
 
 ## وضعیت APK و کرش
 
